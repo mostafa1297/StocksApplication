@@ -1,0 +1,237 @@
+﻿@model StocksApplication.ViewModels.StockTrade
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link href="~/CSS/StyleSheet.css" rel="stylesheet" />
+    <title>Stock Trading</title>
+</head>
+
+<body>
+
+    <main class="page-content">
+
+        <!-- Navigation -->
+        <div class="navbar">
+            <span class="app-title">📈 Stocks</span>
+
+            <ul>
+                <li>
+                    <a href="@Url.Action("Index", "Trade")"
+                       class="nav-active">Trade</a>
+
+                    <a href="@Url.Action("Orders", "Trade")">
+                        Orders
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Search Stock -->
+        <div style="text-align: right; margin: 10px 20px 15px 20px;">
+
+            <form method="get"
+                  action="@Url.Action("Index", "Trade")"
+                  style="display: inline-flex; gap: 8px;">
+
+                <input type="text"
+                       name="stockSymbol"
+                       class="search-text"
+                       placeholder="Search Stocks (e.g. MSFT)"
+                       value="@Model.StockSymbol"
+                       required />
+
+                <button type="submit"
+                        class="button button-blue-back">
+                    Search
+                </button>
+
+            </form>
+
+        </div>
+
+        <section class="box flex trading-panel trading-panel-flex"
+                 style="flex-wrap: nowrap; min-height: 190px;">
+
+            <!-- Stock Information -->
+            <div id="stock-price-panel" class="stock"
+                 style="flex: 2 1 65%; width: 65%; max-width: 65%;">
+
+                <h1 class="stock-title"
+                    style="display: inline-block; font-size: 1.7em;">
+
+                    @Model.StockName
+
+                </h1>
+
+                <span class="text-blue"
+                      style="font-size: 1.7em; font-weight: bold;">
+
+                    (@Model.StockSymbol)
+
+                </span>
+
+                <p class="mt">
+
+                    <span class="text-grey"
+                          style="font-size: 3em; font-weight: bold;">
+                        $
+                    </span>
+
+                    <span id="stock-price" class="stock-price"
+                          style="font-size: 3em; font-weight: bold;">
+
+                        @Model.Price.ToString("F2")
+
+                    </span>
+
+                </p>
+
+                <input type="hidden"
+                       id="stock-symbol"
+                       value="@Model.StockSymbol" />
+
+            </div>
+
+            <!-- New Order -->
+            <div id="new-order-panel"
+                 style="flex: 1 1 35%; width: 35%;
+                padding: 15px 30px;
+                border-left: 1px solid #bfbfbf;">
+
+                <h3 class="text-grey">New Order</h3>
+
+                <form method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="stockSymbol"
+                           value="@Model.StockSymbol" />
+
+                    <label class="form-label" for="orderQuantity">
+                        Quantity:
+                    </label>
+
+                    <input type="number"
+                           id="orderQuantity"
+                           name="orderQuantity"
+                           class="form-input"
+                           style="width: 70px; display: block;
+                    padding: 5px;"
+                           value="@Model.Quantity"
+                           min="1"
+                           required />
+
+                    <div class="button-panel"
+                         style="display: flex; gap: 15px;">
+
+                        <!-- Sell Order -->
+                        <button type="submit"
+                                formaction="/Trade/SellOrder"
+                                class="button button-red-back trading-button">
+
+                            ↓ Sell
+
+                        </button>
+
+                        <!-- Buy Order -->
+                        <button type="submit"
+                                formaction="/Trade/BuyOrder"
+                                class="button button-green-back trading-button">
+
+                            ↑ Buy
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Finnhub WebSocket -->
+    <script>
+            (() => {
+
+                const stockSymbol =
+                    document.getElementById("stock-symbol").value;
+
+                const priceElement =
+                    document.getElementById("stock-price");
+
+                const token =
+                    @Json.Serialize(Configuration["ApiKey"]);
+
+                if (!stockSymbol || !token) {
+                    console.error("Finnhub API key or stock symbol is missing.");
+                    return;
+                }
+
+                const socket = new WebSocket(
+                    `wss://ws.finnhub.io?token=${encodeURIComponent(token)}`
+                );
+
+                let latestTradeTime = 0;
+
+                socket.addEventListener("open", () => {
+
+                    socket.send(JSON.stringify({
+                        type: "subscribe",
+                        symbol: stockSymbol
+                    }));
+
+                });
+
+                socket.addEventListener("message", (event) => {
+
+                    const message = JSON.parse(event.data);
+
+                    if (message.type !== "trade" ||
+                        !Array.isArray(message.data)) {
+                        return;
+                    }
+
+                    for (const trade of message.data) {
+
+                        if (trade.s === stockSymbol &&
+                            Number.isFinite(trade.p) &&
+                            Number.isFinite(trade.t) &&
+                            trade.t >= latestTradeTime) {
+
+                            latestTradeTime = trade.t;
+
+                            priceElement.textContent =
+                                trade.p.toFixed(2);
+                        }
+                    }
+
+                });
+
+                window.addEventListener("pagehide", () => {
+
+                    if (socket.readyState === WebSocket.OPEN) {
+
+                        socket.send(JSON.stringify({
+                            type: "unsubscribe",
+                            symbol: stockSymbol
+                        }));
+
+                    }
+
+                    socket.close();
+
+                });
+
+            })();
+    </script>
+
+</body>
+</html>

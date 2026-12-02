@@ -1,0 +1,214 @@
+﻿
+@model StocksApplication.ViewModels.Orders
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link href="~/CSS/StyleSheet.css" rel="stylesheet" />
+    <title>Orders</title>
+
+    <style>
+        .orders-container {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+        }
+
+        .orders-column {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .order-card {
+            border: 1px solid #d3d1d1;
+            border-radius: 5px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .order-item {
+            padding: 10px 5px;
+            border-bottom: 1px solid #888;
+        }
+
+        .order-item:last-child {
+            border-bottom: 1px solid #888;
+        }
+
+        .order-stock {
+            font-weight: bold;
+            font-size: 0.95em;
+        }
+
+        .order-details {
+            font-size: 0.75em;
+            font-weight: bold;
+        }
+
+        .order-date {
+            color: #999;
+            font-size: 0.85em;
+            margin-top: 5px;
+        }
+
+        .order-type-title {
+            color: #929292;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .pdf-link {
+            display: block;
+            text-align: right;
+            margin-bottom: 10px;
+        }
+
+        @@media screen and (max-width: 700px) {
+            .orders-container {
+                flex-direction: column;
+            }
+
+            .orders-column {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="page-content">
+
+        <!-- Navigation -->
+        <div class="navbar">
+            <span class="app-title">📈 Stocks</span>
+
+            <ul>
+                <li>
+                    <a href="@Url.Action("Index", "Trade")">Trade</a>
+                    <a href="@Url.Action("Orders", "Trade")"
+                       class="nav-active">Orders</a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Page Title -->
+        <div class="mt mb">
+            <span class="text-grey">Stocks ▸ Orders</span>
+        </div>
+
+        <!-- Download PDF -->
+        <div class="pdf-link">
+            <a href="@Url.Action("OrdersPDF", "Trade")"
+               style="color: blue; text-decoration: underline; cursor: pointer;">
+                Download as PDF
+            </a>
+        </div>
+
+        <!-- Buy and Sell Orders -->
+        <section class="orders-container">
+
+            <!-- Buy Orders -->
+            <div class="orders-column">
+
+                <div class="order-card">
+
+                    <h4 class="order-type-title">
+                        Buy Orders
+                    </h4>
+
+                    @if (Model.BuyOrders != null &&
+                         Model.BuyOrders.Any())
+                    {
+                        @foreach (var order in Model.BuyOrders
+                            .OrderByDescending(x => x.DateAndTimeOfOrder))
+                        {
+                            <div class="order-item">
+
+                                <div class="order-stock">
+                                    @order.StockName (@order.StockSymbol)
+                                </div>
+
+                                <div class="order-details">
+                                    @order.Quantity shares at
+                                    $@order.Price.ToString("N2")
+                                </div>
+
+                                <div class="order-details mt">
+                                    Trade Amount:
+                                    $@order.TradeAmount.ToString("N2")
+                                </div>
+
+                                <div class="order-date">
+                                    @order.DateAndTimeOfOrder.ToString(
+                                        "dd MMMM yyyy hh:mm:ss tt")
+                                </div>
+
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-grey">No buy orders found.</p>
+                    }
+
+                </div>
+
+            </div>
+
+            <!-- Sell Orders -->
+            <div class="orders-column">
+
+                <div class="order-card">
+
+                    <h4 class="order-type-title">
+                        Sell Orders
+                    </h4>
+
+                    @if (Model.SellOrders != null &&
+                         Model.SellOrders.Any())
+                    {
+                        @foreach (var order in Model.SellOrders
+                            .OrderByDescending(x => x.DateAndTimeOfOrder))
+                        {
+                            <div class="order-item">
+
+                                <div class="order-stock">
+                                    @order.StockName (@order.StockSymbol)
+                                </div>
+
+                                <div class="order-details">
+                                    @order.Quantity shares at
+                                    $@order.Price.ToString("N2")
+                                </div>
+
+                                <div class="order-details mt">
+                                    Trade Amount:
+                                    $@order.TradeAmount.ToString("N2")
+                                </div>
+
+                                <div class="order-date">
+                                    @order.DateAndTimeOfOrder.ToString(
+                                        "dd MMMM yyyy hh:mm:ss tt")
+                                </div>
+
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-grey">No sell orders found.</p>
+                    }
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
